@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error Node types are intentionally not part of the browser app build.
 import { readFileSync } from 'node:fs';
 
 const landingCss = readFileSync('src/landing.css', 'utf8');

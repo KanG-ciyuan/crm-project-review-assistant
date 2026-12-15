@@ -16,14 +16,14 @@
 | **当前版本** | `0.8.0`（标签 `v0.8.0`，2026-08-09）——详见[项目状态](#项目状态) |
 | **技术栈** | React + TypeScript + Vite，使用 SheetJS（`xlsx`）在浏览器本地解析工作簿 |
 | **规模** | 101 个受版本管理文件，119 次提交，2026-07-16 → 2026-09-08 |
-| **验证** | 27 个测试文件 / 269 条测试全部通过，生产构建通过——均在开发机上手工执行，无 CI |
-| **在线演示** | <https://crm-project-review.pages.dev>——可以访问，但部署的是**较早版本**；请先阅读[在线演示](#在线演示) |
+| **本地验证** | 28 个测试文件，277 项通过。另有桌面与窄屏浏览器验收 |
+| **在线演示** | <https://crm-project-review.pages.dev> · 仅使用合成或脱敏资料 |
 | **示例数据** | [`sample-data/CRM历史项目表-脱敏适配样表.xlsx`](sample-data/CRM历史项目表-脱敏适配样表.xlsx)——完全合成，不含真实数据 |
 
 ## 项目状态
 
 - **当前版本 `0.8.0`，所有记录它的地方都一致**：`package.json`、`package-lock.json`、`CHANGELOG.md`（`## V0.8 - 2026-08-09`）、`docs/product/版本规划.md`（基线 `v0.8.0`，基线日期 2026-08-09）以及 git 标签 `v0.8.0` 相互吻合。
-- **标签落后 `main` 一个提交。** `main` 的 HEAD 是 `9ce2bae`（`docs: open source under MIT (#2)`，2026-09-08）。该提交没有对应的 `CHANGELOG.md` 条目，也没有版本号变更，而 `docs/product/版本规划.md` 恰恰要求版本提交遵循这一流程。
+- 安全修复位于 main，旧 v0.8.0 标签不包含这些修复。
 - **没有 GitHub Release。** 仓库有 2 个标签（`v0.1.0-demo`、`v0.8.0`）、0 个 Release，因此本 README 使用状态徽章而不是 Release 徽章——Release 徽章目前没有可指向的对象。
 - **没有 CI。** 没有 `.github/` 目录、没有工作流文件，也没有 lint 或类型检查脚本。[当前验证结果](#当前验证结果)中的每一项都是手工执行命令得到的。
 - 处于 1.0 之前、单人维护，并且明确不宣称"生产可用"。应用界面语言为中文；代码、测试和文档是发布面。
@@ -209,42 +209,15 @@ AnalysisWorkspace 标签页：  数据总览  |  问题项目  |  人工复核  
 
 ## 在线演示
 
-**<https://crm-project-review.pages.dev>** 返回 HTTP 200，由 Cloudflare 提供服务。仓库的 GitHub `homepage` 字段也指向该地址。
+<https://crm-project-review.pages.dev> 是早期技术演示。只用合成或脱敏数据。通过 GitHub Issues 反馈时请勿附客户资料。
 
-**它不是当前版本。** 部署的构建明显早于 `main`，这一点经过核对而不是靠推测：
-
-| 核对项 | 部署版本 | `main` HEAD |
-| --- | --- | --- |
-| 工作台标签页 | `分析总览` · `项目问题清单` · `复盘摘要`（3 个） | `数据总览` · `问题项目` · `人工复核` · `复盘报告`（4 个） |
-| 报告结构 | `一、总体结论` … `五、建议行动` | `一、本期经营结论` … `五、附录` |
-| 报告操作 | `下载复盘摘要.md` | `预览完整报告` → 快照 → 下载 |
-| 命中的字符串 | `分析总览` · `项目问题清单` · `复盘摘要` · `下载复盘摘要.md`；**未命中：** `数据总览`、`复盘报告`、`预览完整报告` | `数据总览` · `问题项目` · `人工复核` · `复盘报告` · `预览完整报告` |
-
-部署的构建早于提交 `947ec6b`（2026-08-05，即引入 `数据总览` 与 `人工复核` 标签页的提交），因此早于整个 V0.8 功能集：统一分析工作台、人工复核标签页、项目明细 Excel 导出、报告预览快照以及重构后的报告。仓库中没有记录确切的部署提交哈希，所以它仍是 `TO_VERIFY`；本地重新构建产生的资源哈希与线上不一致。
-
-**演示站仍然有用的部分：** 导入与智能识别体验，以及问题清单的大致形态。**它无法展示的部分：** 4 标签页工作台、人工复核标签页、先预览后下载的报告流程和 Excel 导出。要看这些，请在本地运行——见[快速开始](#快速开始)。
-
-部署是在本仓库之外手工执行的步骤（Cloudflare Pages）。仓库中没有部署绑定的证据（无 `wrangler.toml`、无 CI、无部署产物），因此本 README 不记录无法验证的部署命令。`CHANGELOG.md` 中记录的旧 Workers 地址已不再响应，仅作为历史保留。
+导入仅接受标准、未加密的 .xlsx。解析在独立 Web Worker 内运行，10 秒超时。文件最大 5 MiB，展开总量不超过 24 MiB，最多 20 张工作表、每表 20,000 行及 128 列，所有表的矩形区域总计最多 300,000 格。带宏、外部连接、特殊 ZIP 封装的工作簿可能被拒绝。请用现代浏览器及受信任的工作簿。
 
 ## 当前验证结果
 
-以下结果均通过在本仓库执行命令得到，环境为 Node v24.18.1 / npm 10.9.8，依赖按 `package-lock.json` 解析。
+2026-12-15 在 Node 22.22.3、npm 10.9.8 下执行 npm ci --ignore-scripts、npm test、npm run build、npm audit 及 npm audit --omit=dev。28 个文件共 277 项测试通过，含 CSS 源码断言。构建通过，主包有体积提示。两种审计均报告 0 项。
 
-| 命令 | 结果 |
-| --- | --- |
-| `npm ci --no-audit --no-fund` | **exit 0**，`added 164 packages` |
-| `npm test`（`vitest run`） | **exit 0**——`Test Files 27 passed (27)`，`Tests 269 passed (269)` |
-| `npm run build`（`tsc -b && vite build`） | **exit 0**——转换 1,804 个模块；`dist/index.html` 0.41 kB、CSS 69.72 kB、JS 727.99 kB（另有 Vite 的 >500 kB 分块体积警告） |
-| `npm run dev` | Vite 正常启动，以 HTTP 200 提供应用，标题为 `CRM 项目运营复盘助手` |
-| `npm install --no-audit --no-fund` | exit 0，`up to date` |
-
-审计时的 `npm test` 记录耗时为 7.01 秒；在负载较高的机器上重跑测得 11.64 秒。通过数量完全一致。
-
-这些测试是行为测试，不是打包检查。它们覆盖规则边界值（`does not flag the exact 30-day follow-up boundary`、`prioritizes impossible signing dates over overdue signing dates`）、不受夏令时影响的天数计算、重复与撞单处理、筛选到报告的传导、`Blob` 与 Excel 导出载荷、一次"较早的异步工作簿检查后返回"的竞态，以及可访问性角色。另有一条集成测试把真实工作簿走完整个链路——分析、销售筛选、规则结果、指标与报告保持一致。
-
-**诚实说明：** 269 条测试中有 22 条（约 8%）是**样式表源码文本断言**。它们读取 `.css` 文件并断言某条声明字符串存在，因此一次无害的重构就会让它们失败，它们也无法证明视觉行为。其余 92% 是真正的行为断言。
-
-**同样需要说明：** `package.json` 中所有依赖都声明为 `"latest"`，真正的版本锁定只在 `package-lock.json`。上述绿色结果只对已解析的版本成立（主要是 `vitest 4.1.10`、`vite 8.1.5`、`typescript 7.0.2`、`react 19.2.7`、`xlsx 0.18.5`）。由于没有 CI，未来一次 `latest` 解析没有任何保护。
+SheetJS CE 0.20.3 来自[官方分发](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/)，锁文件固定归档及完整性。npm 审计不能替代上游公告复核。Vite 8.4.3、Vitest 5.1.2。浏览器使用脱敏样例核对规则、人工复核、预览和两种导出。
 
 **本 README 使用的证据分级：** `VERIFIED`（在工作副本中直接执行或读取确认）、`HISTORICAL`（对早期设计或版本成立，对当前代码不成立）、`TO_VERIFY`（明确标注为未知，而不是靠猜测填上）。
 
@@ -293,10 +266,10 @@ npm run dev
 
 1. **规则阈值可见但不可修改。** `src/App.tsx:313` 把页面上两个阈值渲染为 `<input … disabled />`，并且 17 条规则全部声明为 `adjustable: false`。结果是规则选项里的 `enabledRuleIds` 成为不可达代码。项目自己的字段字典文档要求阈值"必须在页面可见、可调整"——可见这一半已实现，可调整这一半没有。请不要指望在界面上调整阈值。
 2. **没有 CI，也没有静态检查。** 没有 `.github/`、没有 lint 脚本、没有类型检查脚本；`tsc -b` 只在 `npm run build` 中运行。
-3. **269 条测试中有 22 条是 CSS 文本正则断言**（见[当前验证结果](#当前验证结果)）；没有覆盖率脚本，也不产出覆盖率报告。
-4. **`package.json` 中依赖版本声明为 `"latest"`**，只有 lockfile 是真正的锁定。
-5. **在线演示是旧版本**，早于 V0.8 功能集（见[在线演示](#在线演示)）。
-6. **有两个标签却没有 GitHub Release**，且 `v0.8.0` 标签落后 `main` 一个提交，该提交没有 CHANGELOG 条目。
+3. **277 条测试中有 22 条是 CSS 文本正则断言**（见[当前验证结果](#当前验证结果)）；没有覆盖率脚本，也不产出覆盖率报告。
+4. 部分直接依赖仍声明为 latest。请用 npm ci，保留锁文件。
+5. Cloudflare Pages 单独发布，提交代码不会自动更新演示。
+6. 旧版标签只记录当时状态，安全修复请使用当前 main。
 7. **已被取代的设计文档仍在仓库中。** `docs/product/V1-PRD.md`、`docs/product/产品基础定义.md` 和 `docs/product/产品流程与页面结构图.md` 描述的是一套早期设计——14 天 / 90 天阈值、75 分位高金额规则，以及一个 AI 后端——而已发布的引擎并不实现它们（实际是 30/180/365 天、固定金额分档、没有 AI）。请把它们视为 `HISTORICAL`。已发布规则的权威依据是 `src/domain/rules.ts`、`CHANGELOG.md` 和 [`docs/product/CRM历史项目表-字段字典与规则确认稿.md`](docs/product/CRM历史项目表-字段字典与规则确认稿.md)。
 8. **`scripts/create-crm-history-sample.mjs` 已孤立且无法运行。** 它导入 `@oai/artifact-tool`，而该依赖没有在 `package.json` 中声明，因此按仓库当前状态无法重新生成示例工作簿。
 9. **应用下载与 README 链接指向不同字节。** `public/CRM历史项目表-脱敏适配样表.xlsx` 与 `sample-data/CRM历史项目表-脱敏适配样表.xlsx` 同名但 SHA-256 不同（成单概率的存储方式不同）。两者都能正常导入，但这份重复是维护隐患。
@@ -315,10 +288,10 @@ npm run dev
 git clone https://github.com/KanG-ciyuan/crm-project-review-assistant.git
 cd crm-project-review-assistant
 
-npm ci            # 按 package-lock.json 可复现安装（exit 0，164 个包）
+npm ci            # 按 package-lock.json 可复现安装（exit 0，150 个包）
 npm run dev       # Vite 开发服务器，会打印本地地址
 
-npm test          # vitest run —— 27 个文件、269 条测试
+npm test          # vitest run —— 28 个文件、277 条测试
 npm run build     # tsc -b && vite build —— 输出到 dist/
 ```
 
@@ -382,7 +355,7 @@ Kang PPT Skill
 
 | 阶段 | 项目 | 作用 |
 | --- | --- | --- |
-| DISCOVER 发现 | [enterprise-ai-diagnostic-skills](https://github.com/KanG-ciyuan/enterprise-ai-diagnostic-skills) | 在自动化之前，先弄清企业真实业务如何运行 |
+| DISCOVER 发现 | [enterprise-ai-diagnostic-methods](https://github.com/KanG-ciyuan/enterprise-ai-diagnostic-methods) | 在自动化之前，先弄清企业真实业务如何运行 |
 | DEFINE 定义 | [kang-product-architect](https://github.com/KanG-ciyuan/kang-product-architect) | 把模糊需求转化为可实施、可审查的产品契约 |
 | DEFINE 定义 | [kang-enterprise-process-reviewer](https://github.com/KanG-ciyuan/kang-enterprise-process-reviewer) | 审查流程是否可执行、可追责、可恢复 |
 | BUILD & COORDINATE 构建与协同 | [kang-agent-workforce](https://github.com/KanG-ciyuan/kang-agent-workforce) | 角色化的 Agent 数字员工团队与显式交接 |

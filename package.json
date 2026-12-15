@@ -15,17 +15,18 @@
     "react": "latest",
     "react-dom": "latest",
     "recharts": "latest",
-    "xlsx": "latest"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "latest",
     "@testing-library/react": "latest",
     "@testing-library/user-event": "latest",
+    "@types/node": "22.20.8",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "jsdom": "latest",
     "typescript": "latest",
-    "vite": "latest",
-    "vitest": "latest"
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
   }
 }

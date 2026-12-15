@@ -1,3 +1,4 @@
+import { MAX_UPLOAD } from './workbookSafety';
 import * as XLSX from 'xlsx';
 import type { CustomFieldValue, ProjectRow, ProjectStatus } from '../domain/project';
 import { parseProbability } from '../domain/mapping';
@@ -70,9 +71,20 @@ const pick = (source: Record<string, unknown>, header: string) => source[header]
 
 export async function inspectWorkbook(file: File): Promise<WorkbookInspection> {
   if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error('请选择 .xlsx 格式的标准 Excel 文件');
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true, cellNF: true });
-  if (workbook.SheetNames.length === 0) throw new Error('该文件不包含可读取的工作表');
-  return { workbook, sheetNames: workbook.SheetNames };
+  if (file.size > MAX_UPLOAD) throw new Error('文件超过 5 MiB，请精简后重试');
+  const bytes = await file.arrayBuffer();
+  const worker = new Worker(new URL('./workbook.worker.ts', import.meta.url), { type: 'module' });
+  let timer: number;
+  return new Promise<WorkbookInspection>((resolve, reject) => {
+    const fail = () => reject(new Error('工作簿损坏、超出限制或含不支持的内容，请使用未加密的标准 .xlsx 文件'));
+    timer = window.setTimeout(fail, 10000);
+    worker.onerror = worker.onmessageerror = fail;
+    worker.onmessage = ({ data }) => {
+      if (data.result) resolve(data.result);
+      else fail();
+    };
+    worker.postMessage(bytes, [bytes]);
+  }).finally(() => { window.clearTimeout(timer); worker.terminate(); });
 }
 
 export function inspectSheet(workbook: XLSX.WorkBook, sheetName: string): RawSheetInspection {

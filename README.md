@@ -16,14 +16,14 @@ It is built for sales operations staff, CRM administrators and business managers
 | **Current version** | `0.8.0` (tag `v0.8.0`, 2026-08-09) — see [Status](#status) |
 | **Stack** | React + TypeScript + Vite, with SheetJS (`xlsx`) for client-side workbook parsing |
 | **Scale** | 101 tracked files, 119 commits, 2026-07-16 → 2026-09-08 |
-| **Validation** | 27 test files / 269 tests passing and a clean production build — all run on a developer machine, no CI |
-| **Online demo** | <https://crm-project-review.pages.dev> — live, but it serves an **older build**; read [Online Demo](#online-demo) before judging it |
+| **Local validation** | 28 files, 277 tests passing, plus desktop and narrow-screen browser checks |
+| **Online demo** | <https://crm-project-review.pages.dev> · Use synthetic or redacted data only |
 | **Sample data** | [`sample-data/CRM历史项目表-脱敏适配样表.xlsx`](sample-data/CRM历史项目表-脱敏适配样表.xlsx) — fully synthetic |
 
 ## Status
 
 - **`0.8.0` is the current version, and it is consistent everywhere it is written down**: `package.json`, `package-lock.json`, `CHANGELOG.md` (`## V0.8 - 2026-08-09`), `docs/product/版本规划.md` (baseline `v0.8.0`, baseline date 2026-08-09) and the annotated git tag `v0.8.0` all agree.
-- **The tag is one commit behind `main`.** `main` HEAD is `9ce2bae` (`docs: open source under MIT (#2)`, 2026-09-08). That commit has no `CHANGELOG.md` entry and no version bump, although `docs/product/版本规划.md` prescribes exactly that discipline for release commits.
+- Use main for the import security fixes. The historical v0.8.0 tag predates them.
 - **There is no GitHub Release.** The repository has 2 tags (`v0.1.0-demo`, `v0.8.0`) and 0 releases, which is why this README carries a status badge instead of a release badge. A release badge would have nothing to point at.
 - **There is no CI.** No `.github/` directory, no workflow files, and no lint or typecheck script. Every result in [Current Validation](#current-validation) was produced by running the command by hand.
 - Pre-1.0, single-maintainer, and deliberately not described as production-ready. The in-app language is Chinese; the code, tests and documentation are the shipping surface.
@@ -210,46 +210,15 @@ A human decision is required for every flagged project; there is no bulk "accept
 
 ## Online Demo
 
-**<https://crm-project-review.pages.dev>** responds with HTTP 200 and is served by Cloudflare. The repository's GitHub `homepage` field points at it.
+<https://crm-project-review.pages.dev> is an early technical demo. Use synthetic or redacted data only. Keep customer records out of GitHub Issues.
 
-**It is not the current version.** The deployed build is measurably older than `main`, and this is checked rather than assumed:
-
-| Check | Deployed build | `main` HEAD |
-| --- | --- | --- |
-| Workspace tabs | `分析总览` · `项目问题清单` · `复盘摘要` (3) | `数据总览` · `问题项目` · `人工复核` · `复盘报告` (4) |
-| Report structure | `一、总体结论` … `五、建议行动` | `一、本期经营结论` … `五、附录` |
-| Report action | `下载复盘摘要.md` | `预览完整报告` → snapshot → download |
-| Strings found | `分析总览` · `项目问题清单` · `复盘摘要` · `下载复盘摘要.md`; **absent:** `数据总览`, `复盘报告`, `预览完整报告` | `数据总览` · `问题项目` · `人工复核` · `复盘报告` · `预览完整报告` |
-
-The deployed bundle predates commit `947ec6b` (2026-08-05) — the commit that introduced
-`数据总览` and the `人工复核` tab — and therefore predates the entire V0.8 feature set: the unified
-workspace, the manual-review tab, the Excel detail export, the report preview snapshot and the
-rebuilt report. The exact deployed commit hash is not recorded anywhere in the repository, so it
-remains `TO_VERIFY`; a fresh local build emits different asset hashes from the deployed ones.
-
-**What the demo is still useful for:** the import and smart-diagnosis experience, and the general shape of the review list. **What it cannot show you:** the 4-tab workspace, the 人工复核 tab, the preview-first report flow and the Excel export. For those, run the project locally — see [Quick Start](#quick-start).
-
-Deployment is a manual step performed outside this repository (Cloudflare Pages). The project binding is not evidenced in the tree (no `wrangler.toml`, no CI, no deployment artifact), so this README does not document a deploy command it cannot verify. The older Workers address recorded in `CHANGELOG.md` no longer responds and is retained there only as history.
+Import accepts a bounded subset of unencrypted .xlsx files. A separate Web Worker has a 10-second parsing deadline. Limits are 5 MiB per file, 24 MiB expanded, 20 sheets, 20,000 rows and 128 columns per sheet, and 300,000 cells across all used rectangles. Macros, external connections and nonstandard ZIP containers may be rejected. Use a modern browser and trusted files.
 
 ## Current Validation
 
-Everything below was produced by running the commands in this repository, on Node v24.18.1 / npm 10.9.8, with dependencies resolved through `package-lock.json`.
+On 15 December 2026, Node 22.22.3 and npm 10.9.8 ran npm ci --ignore-scripts, npm test, npm run build, npm audit and npm audit --omit=dev. All 277 tests in 28 files passed, including CSS source assertions. The build passed with a main chunk size warning. Both audits reported zero findings.
 
-| Command | Result |
-| --- | --- |
-| `npm ci --no-audit --no-fund` | **exit 0**, `added 164 packages` |
-| `npm test` (`vitest run`) | **exit 0** — `Test Files 27 passed (27)`, `Tests 269 passed (269)` |
-| `npm run build` (`tsc -b && vite build`) | **exit 0** — 1,804 modules transformed; `dist/index.html` 0.41 kB, CSS 69.72 kB, JS 727.99 kB (plus Vite's >500 kB chunk-size warning) |
-| `npm run dev` | Vite started and served the app over HTTP 200 with the expected title `CRM 项目运营复盘助手` |
-| `npm install --no-audit --no-fund` | exit 0, `up to date` |
-
-The audit run of `npm test` reported a 7.01 s duration; a re-run measured 11.64 s on a machine under load. The pass counts were identical.
-
-The tests are behavioural, not packaging checks. They cover rule boundary values (`does not flag the exact 30-day follow-up boundary`, `prioritizes impossible signing dates over overdue signing dates`), DST-safe day arithmetic, duplicate and collision handling, filter-to-report propagation, `Blob` and Excel export payloads, an asynchronous race where an earlier workbook inspection finishes later, and accessible roles. A single integration test drives a real workbook through the whole pipeline — analysis, seller filters, findings, metrics and report staying in sync.
-
-**Honest caveat:** 22 of the 269 tests (about 8%) are **stylesheet source-text assertions**. They read a `.css` file and assert that a declaration string exists, so they would break on a harmless refactor and cannot prove visual behaviour. The remaining 92% are genuine behavioural assertions.
-
-**Also honest:** `package.json` declares every dependency as `"latest"`; only `package-lock.json` pins them. The green result above is valid for the resolved versions (notably `vitest 4.1.10`, `vite 8.1.5`, `typescript 7.0.2`, `react 19.2.7`, `xlsx 0.18.5`). Nothing guards against a future `latest` resolution, because there is no CI.
+SheetJS CE 0.20.3 comes from the [official distribution](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/). The lockfile pins the archive and its integrity. Check upstream advisories separately from npm audit. Vite 8.4.3 and Vitest 5.1.2 are pinned. Browser checks covered rules, human review, preview and both exports using synthetic records.
 
 **Evidence classes used in this README:** `VERIFIED` (run or read directly in the working copy), `HISTORICAL` (true of an earlier design or release, not of current code), `TO_VERIFY` (stated as unknown rather than guessed).
 
@@ -304,10 +273,10 @@ The second fixture, [`sample-data/CRM储备项目运营复盘助手-脱敏模拟
 
 1. **Rule thresholds are displayed but cannot be changed.** `src/App.tsx:313` renders the two visible thresholds as `<input … disabled />`, and all 17 rules are declared `adjustable: false`. The consequence is that `enabledRuleIds` in the rule options is unreachable code. The project's own field-dictionary document requires thresholds to be "visible and adjustable" in the page — the visible half is implemented, the adjustable half is not. Do not expect to tune thresholds in the UI.
 2. **No CI and no static checks.** There is no `.github/`, no lint script and no typecheck script; `tsc -b` runs only as part of `npm run build`.
-3. **22 of 269 tests are CSS text-regex assertions** (see [Current Validation](#current-validation)); there is no coverage script and no coverage report.
-4. **Dependency versions are declared as `"latest"`** in `package.json`, so only the lockfile is a real pin.
-5. **The online demo is stale** and predates the V0.8 feature set (see [Online Demo](#online-demo)).
-6. **No GitHub Release exists** despite two tags, and the `v0.8.0` tag is one commit behind `main` with no CHANGELOG entry for that commit.
+3. **22 of 277 tests are CSS text-regex assertions** (see [Current Validation](#current-validation)); there is no coverage script and no coverage report.
+4. Some direct dependencies still specify latest. Keep the lockfile and use npm ci.
+5. Cloudflare Pages is published separately from Git pushes.
+6. Historical tags predate the import security changes. Use main for these fixes.
 7. **Superseded design documents are still published.** `docs/product/V1-PRD.md`, `docs/product/产品基础定义.md` and `docs/product/产品流程与页面结构图.md` describe an earlier design — 14-day and 90-day thresholds, a 75th-percentile high-amount rule, and an AI backend — that the shipped engine does not implement (it uses 30/180/365 days, fixed amount tiers, and no AI). Treat them as `HISTORICAL`. The authoritative references for the shipped rules are `src/domain/rules.ts`, `CHANGELOG.md` and [`docs/product/CRM历史项目表-字段字典与规则确认稿.md`](docs/product/CRM历史项目表-字段字典与规则确认稿.md).
 8. **`scripts/create-crm-history-sample.mjs` is orphaned and not runnable.** It imports `@oai/artifact-tool`, which is not declared in `package.json`, so the sample workbook cannot be regenerated from the repository as shipped.
 9. **The app download and the README link point at different bytes.** `public/CRM历史项目表-脱敏适配样表.xlsx` and `sample-data/CRM历史项目表-脱敏适配样表.xlsx` share a file name but have different SHA-256 hashes (they encode probability differently). Both import cleanly; the duplication is a maintenance hazard.
@@ -326,10 +295,10 @@ Requirements: Node.js and npm. The verified environment was Node v24.18.1 with n
 git clone https://github.com/KanG-ciyuan/crm-project-review-assistant.git
 cd crm-project-review-assistant
 
-npm ci            # reproducible install from package-lock.json (exit 0, 164 packages)
+npm ci            # reproducible install from package-lock.json (exit 0, 150 packages)
 npm run dev       # Vite dev server; prints the local URL
 
-npm test          # vitest run — 27 files, 269 tests
+npm test          # vitest run — 28 files, 277 tests
 npm run build     # tsc -b && vite build — emits dist/
 ```
 
@@ -395,7 +364,7 @@ agent collaboration, and AI-native product delivery.
 
 | Stage | Project | Role |
 | --- | --- | --- |
-| DISCOVER | [enterprise-ai-diagnostic-skills](https://github.com/KanG-ciyuan/enterprise-ai-diagnostic-skills) | Understand how the business actually works before automating it |
+| DISCOVER | [enterprise-ai-diagnostic-methods](https://github.com/KanG-ciyuan/enterprise-ai-diagnostic-methods) | Understand how the business actually works before automating it |
 | DEFINE | [kang-product-architect](https://github.com/KanG-ciyuan/kang-product-architect) | Turn ambiguous requirements into an implementation-ready product contract |
 | DEFINE | [kang-enterprise-process-reviewer](https://github.com/KanG-ciyuan/kang-enterprise-process-reviewer) | Review whether workflows are executable, accountable and recoverable |
 | BUILD & COORDINATE | [kang-agent-workforce](https://github.com/KanG-ciyuan/kang-agent-workforce) | Role-based AI product workforce with explicit handoffs |
